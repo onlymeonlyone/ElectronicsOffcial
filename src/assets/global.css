@@ -1,0 +1,120 @@
+/* =====================================================
+   Element Plus 主题变量覆盖
+   =====================================================
+   说明：通过覆盖 Element Plus 的 CSS 变量来统一整个项目的主题色。
+   所有使用 Element Plus 组件的地方会自动使用这些颜色。
+
+   --el-color-primary: 主色调（深蓝 #1a2a6c）
+   --el-color-primary-light-X: 主色的浅色变体（数字越大越浅）
+   --el-color-primary-dark-X: 主色的深色变体（数字越大越深）
+
+   参考：https://element-plus.org/zh-CN/guide/theming.html
+===================================================== */
+
+:root {
+  /* 主色调系列 - 从深到浅 */
+  --el-color-primary: #1a2a6c;        /* 主色：深蓝 */
+  --el-color-primary-light-3: #2a5298; /* 浅色 3 */
+  --el-color-primary-light-5: #3a7bd5; /* 浅色 5 - 常用（按钮 hover 等） */
+  --el-color-primary-light-7: #6a9fe0; /* 浅色 7 */
+  --el-color-primary-light-8: #9dbfea; /* 浅色 8 */
+  --el-color-primary-light-9: #d0dff5; /* 浅色 9 - 最浅（背景色） */
+  --el-color-primary-dark-2: #142156;  /* 深色 2 */
+
+  /* 字体设置 - Element Plus 默认字体 */
+  --el-font-family: 'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', Arial, sans-serif;
+
+  /* 圆角设置 */
+  --el-border-radius-base: 8px;    /* 基础圆角 */
+  --el-border-radius-small: 12px;  /* 小圆角 */
+}
+
+/* =====================================================
+   全局基础重置
+   =====================================================
+   说明：移除浏览器默认的 margin 和 padding，设置背景色使用 Element Plus 的页面背景变量
+===================================================== */
+html, body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--el-bg-color-page);  /* Element Plus 的页面背景色变量 */
+}
+
+/* =====================================================
+   Element Plus 弹窗（Dialog）主题覆盖
+   =====================================================
+   说明：自定义弹窗的头部和 body 样式，使其符合项目风格
+
+   .el-dialog__header: 弹窗头部区域
+   .el-dialog__title: 弹窗标题文字
+   .el-dialog__headerbtn: 关闭按钮容器
+   .el-dialog__close: 关闭按钮图标
+   .el-dialog__body: 弹窗内容区域
+===================================================== */
+
+/* 弹窗头部 - 使用主色渐变背景 */
+.el-dialog__header {
+  background: linear-gradient(135deg, var(--el-color-primary), var(--el-color-primary-light-5));
+  border-radius: var(--el-border-radius-base) var(--el-border-radius-base) 0 0;  /* 顶部圆角，底部直角 */
+  padding: 16px 20px;
+  margin-right: 0;  /* 移除默认的右侧 margin */
+}
+
+/* 弹窗标题文字 - 白色 */
+.el-dialog__header .el-dialog__title {
+  color: #fff;
+}
+
+/* 弹窗关闭按钮 - 白色图标 */
+.el-dialog__header .el-dialog__headerbtn .el-dialog__close {
+  color: #fff;
+}
+
+/* 弹窗内容区域 - 居中显示 */
+.el-dialog__body {
+  text-align: center;
+}
+
+/* =====================================================
+   暗色模式覆盖
+   =====================================================
+   说明：当 <html> 标签有 class="dark" 时（由 TechNavbar 切换），
+   以下样式生效，将硬编码的渐变背景替换为暗色背景。
+
+   为什么放在这里而不是 scoped 中：
+   - .tech-navbar / .tech-footer 是各组件内的类名
+   - 但 dark class 在 <html> 上，需要非 scoped 的全局选择器才能正确匹配
+===================================================== */
+
+/* 导航栏 - 暗色模式改为深色纯色背景 */
+html.dark .tech-navbar {
+  background: #1d1e1f;
+}
+
+/* 页脚 - 暗色模式改为深色纯色背景 */
+html.dark .tech-footer {
+  background: #1d1e1f;
+}
+
+/* 弹窗头部 - 暗色模式改为深色背景 */
+html.dark .el-dialog__header {
+  background: #2a2b2c;
+}
+
+/* 页脚版权线 - 暗色模式下使用更柔和的分割线 */
+html.dark .tech-footer .copyright {
+  border-top-color: rgba(255, 255, 255, 0.1);
+}
+
+/* 横幅 - 暗色模式改为深色背景，隐藏背景图和遮罩 */
+html.dark .top-banner {
+  background: #1d1e1f;
+}
+
+html.dark .banner-bg {
+  display: none;
+}
+
+html.dark .banner-overlay {
+  display: none;
+}
