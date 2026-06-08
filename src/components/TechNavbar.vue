@@ -1,18 +1,15 @@
-<!-- =====================================================
-     TechNavbar.vue - 技术风格导航栏
-     =====================================================
-     说明：使用 Element Plus 的 el-menu 组件实现导航
+<!-- TechNavbar.vue - 导航栏
+     使用 Element Plus 的 el-menu 组件实现导航
 
-     功能：
-     1. el-menu 水平菜单，居中显示三个页面链接
-     2. el-switch 暗色模式切换按钮，右上角
-===================================================== -->
+     el-menu 水平菜单，居中显示三个页面链接
+     el-switch 暗色模式切换按钮，右上角
+ -->
 
 <template>
   <!-- 导航栏容器 -->
   <nav class="tech-navbar">
 
-    <!-- 使用 el-menu 实现导航菜单（居中显示） -->
+    <!-- el-menu 实现导航菜单（居中显示） -->
     <!-- :ellipsis="false" 禁用菜单项折叠 -->
     <!-- :router="true" 启用路由模式 -->
     <el-menu
@@ -65,12 +62,8 @@ import { ref, onMounted } from 'vue'
 // 从 Element Plus 图标库导入图标
 import { HomeFilled, OfficeBuilding, InfoFilled, Moon, Sunny } from '@element-plus/icons-vue'
 
-/* =====================================================
-   暗色模式状态管理
-   =====================================================
-   原理：Element Plus 暗色模式通过给 <html> 添加 class="dark" 实现
-   暗色模式 CSS 变量已在 main.ts 中引入
-*/
+/* 暗色模式状态管理
+   暗色模式 CSS 变量在 main.ts 中引入 */
 
 // isDark: 当前是否为暗色模式（从 localStorage 读取初始值）
 const isDark = ref(localStorage.getItem('theme') === 'dark')
@@ -100,9 +93,7 @@ onMounted(() => {
 </script>
 
 <style scoped>
-/* =====================================================
-   导航栏容器样式
-   ===================================================== */
+/* 导航栏容器样式 */
 .tech-navbar {
   background: linear-gradient(135deg, var(--el-color-primary), var(--el-color-primary-light-5));
   color: #fff;
@@ -119,12 +110,9 @@ onMounted(() => {
   align-items: center;
 }
 
-/* =====================================================
-   el-menu 菜单样式
-   =====================================================
+/* el-menu 菜单样式
    flex: 1 占满剩余宽度
-   justify-content: center 菜单项居中
-*/
+   justify-content: center 菜单项居中*/
 .nav-menu {
   background-color: transparent !important;
   border: none;
@@ -148,19 +136,13 @@ onMounted(() => {
   }
 }
 
-/* =====================================================
-   暗色模式切换按钮
-   =====================================================
-   固定在导航栏右侧
-*/
+/* 暗色模式切换按钮固定在导航栏右侧 */
 .dark-toggle {
   margin-left: 16px;         /* 与菜单的间距 */
   flex-shrink: 0;            /* 防止被压缩 */
 }
 
-/* =====================================================
-   响应式适配
-   ===================================================== */
+/* 响应式适配 */
 @media (max-width: 768px) {
   .tech-navbar {
     margin: 0;
