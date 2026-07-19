@@ -1,0 +1,13 @@
+# 强制所有文本文件统一使用 LF 换行符，不再进行 CRLF 转换警告
+* text=auto eol=lf
+
+# 明确指定常见代码文件必须使用 LF
+*.java text eol=lf
+*.xml text eol=lf
+*.yml text eol=lf
+*.properties text eol=lf
+*.vue text eol=lf
+*.js text eol=lf
+*.ts text eol=lf
+*.css text eol=lf
+*.html text eol=lf
