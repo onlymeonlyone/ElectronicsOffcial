@@ -1,4 +1,4 @@
-package com.example.entity;
+package xyz.dzkjxh.entity;
 
 import org.springframework.data.annotation.Id;
 import org.springframework.data.relational.core.mapping.Column;
@@ -13,7 +13,7 @@ public class AllUser {
     private String username;
     private String password;
     private String nickname;
-    private String avatar;
+    private String avatar;              //头像
     private String role;
     @Column("created_at")
     private LocalDateTime createdAt;

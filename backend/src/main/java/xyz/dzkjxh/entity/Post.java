@@ -1,5 +1,7 @@
-package com.example.entity;
+package xyz.dzkjxh.entity;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
@@ -10,7 +12,9 @@ public class Post {
 
     @Id
     private Long id;
+    @Column
     private String title;
+    @Column
     private String content;
     @Column("author_id")
     private Long authorId;
@@ -18,6 +22,8 @@ public class Post {
     private Boolean isPinned;
     @Column("like_count")
     private Integer likeCount;
+    @Column("comment_count")
+    private Integer commentCount;
     @Column("created_at")
     private LocalDateTime createdAt;
     @Column("updated_at")
@@ -31,6 +37,7 @@ public class Post {
         this.authorId = authorId;
         this.isPinned = false;
         this.likeCount = 0;
+        this.commentCount = 0;
     }
 
     public Long getId() {
@@ -79,6 +86,14 @@ public class Post {
 
     public void setLikeCount(Integer likeCount) {
         this.likeCount = likeCount;
+    }
+
+    public Integer getCommentCount() {
+        return commentCount;
+    }
+
+    public void setCommentCount(Integer commentCount) {
+        this.commentCount = commentCount;
     }
 
     public LocalDateTime getCreatedAt() {

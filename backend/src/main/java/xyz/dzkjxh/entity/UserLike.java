@@ -1,4 +1,4 @@
-package com.example.entity;
+package xyz.dzkjxh.entity;
 
 import org.springframework.data.annotation.Id;
 import org.springframework.data.relational.core.mapping.Column;

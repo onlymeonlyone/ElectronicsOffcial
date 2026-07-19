@@ -1,4 +1,4 @@
-package com.example.entity;
+package xyz.dzkjxh.entity;
 
 import org.springframework.data.annotation.Id;
 import org.springframework.data.relational.core.mapping.Column;
@@ -17,6 +17,8 @@ public class Comment {
     private Long authorId;
     @Column("created_at")
     private LocalDateTime createdAt;
+    @Column("like_count")
+    private Integer likeCount;
 
     public Comment() {}
 
@@ -24,6 +26,7 @@ public class Comment {
         this.content = content;
         this.postId = postId;
         this.authorId = authorId;
+        this.likeCount = 0;
     }
 
     public Long getId() {
@@ -64,5 +67,13 @@ public class Comment {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public Integer getLikeCount() {
+        return likeCount;
+    }
+
+    public void setLikeCount(Integer likeCount) {
+        this.likeCount = likeCount;
     }
 }
