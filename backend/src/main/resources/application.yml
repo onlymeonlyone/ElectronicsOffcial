@@ -1,0 +1,9 @@
+spring:
+    config:
+        import: optional:file:.env[.properties]
+
+    datasource:
+        url: jdbc:mysql://localhost:13306/forum?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+        username: root
+        password: ${MYSQL_ROOT_PASSWORD}
+        driver-class-name: com.mysql.cj.jdbc.Driver
