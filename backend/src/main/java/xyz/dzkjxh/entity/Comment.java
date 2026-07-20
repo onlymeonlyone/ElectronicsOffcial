@@ -19,6 +19,8 @@ public class Comment {
     private LocalDateTime createdAt;
     @Column("like_count")
     private Integer likeCount;
+    @Column("is_pinned")
+    private Boolean isPinned;
 
     public Comment() {}
 
@@ -27,6 +29,7 @@ public class Comment {
         this.postId = postId;
         this.authorId = authorId;
         this.likeCount = 0;
+        this.isPinned = false;
     }
 
     public Long getId() {
@@ -75,5 +78,13 @@ public class Comment {
 
     public void setLikeCount(Integer likeCount) {
         this.likeCount = likeCount;
+    }
+
+    public Boolean getIsPinned() {
+        return isPinned;
+    }
+
+    public void setIsPinned(Boolean isPinned) {
+        this.isPinned = isPinned;
     }
 }

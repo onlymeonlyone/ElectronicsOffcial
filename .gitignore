@@ -33,4 +33,5 @@ coverage
 .codegraph
 *.md
 !README.md
+!Develop.md
 *.env
