@@ -36,6 +36,11 @@
         <el-icon><InfoFilled /></el-icon>
         <span>关于</span>
       </el-menu-item>
+
+      <el-menu-item index="/forum">
+        <el-icon><ChatLineSquare /></el-icon>
+        <span>论坛</span>
+      </el-menu-item>
     </el-menu>
 
     <!-- 暗色模式切换 - el-switch -->
@@ -60,7 +65,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 // 从 Element Plus 图标库导入图标
-import { HomeFilled, OfficeBuilding, InfoFilled, Moon, Sunny } from '@element-plus/icons-vue'
+import { HomeFilled, OfficeBuilding, InfoFilled, ChatLineSquare, Moon, Sunny } from '@element-plus/icons-vue'
 
 /* 暗色模式状态管理
    暗色模式 CSS 变量在 main.ts 中引入 */

@@ -1,0 +1,8 @@
+node_modules
+dist
+backend/target
+.git
+.codegraph
+*.md
+!README.md
+!Develop.md

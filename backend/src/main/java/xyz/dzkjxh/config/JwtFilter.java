@@ -31,13 +31,16 @@ public class JwtFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
 
         String path = request.getRequestURI();
+        String method = request.getMethod();
 
         if (PUBLIC_PATHS.contains(path)) {
             filterChain.doFilter(request, response);
             return;
         }
 
-        if ("GET".equals(request.getMethod())) {
+        // GET /api/posts/** — 有 token 解析但不强制 401
+        if ("GET".equals(method) && path.startsWith("/api/posts")) {
+            tryParseToken(request);
             filterChain.doFilter(request, response);
             return;
         }
@@ -50,14 +53,7 @@ public class JwtFilter extends OncePerRequestFilter {
         }
 
         try {
-            Claims claims = jwtUtil.validateToken(header.substring(7));
-            request.setAttribute("userId", Long.parseLong(claims.getSubject()));
-            request.setAttribute("role", claims.get("role"));
-
-            UsernamePasswordAuthenticationToken auth =
-                    new UsernamePasswordAuthenticationToken(
-                            Long.parseLong(claims.getSubject()), null, List.of());
-            SecurityContextHolder.getContext().setAuthentication(auth);
+            setAuth(request, header.substring(7));
         } catch (Exception e) {
             response.setStatus(401);
             response.getWriter().write("{\"code\":401,\"message\":\"token无效\",\"data\":null}");
@@ -65,5 +61,26 @@ public class JwtFilter extends OncePerRequestFilter {
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    private void tryParseToken(HttpServletRequest request) {
+        String header = request.getHeader("Authorization");
+        if (header == null || !header.startsWith("Bearer ")) return;
+        try {
+            setAuth(request, header.substring(7));
+        } catch (Exception ignored) {
+            // token 无效/过期 — 静默跳过，视为未登录
+        }
+    }
+
+    private void setAuth(HttpServletRequest request, String token) {
+        Claims claims = jwtUtil.validateToken(token);
+        request.setAttribute("userId", Long.parseLong(claims.getSubject()));
+        request.setAttribute("role", claims.get("role"));
+
+        UsernamePasswordAuthenticationToken auth =
+                new UsernamePasswordAuthenticationToken(
+                        Long.parseLong(claims.getSubject()), null, List.of());
+        SecurityContextHolder.getContext().setAuthentication(auth);
     }
 }

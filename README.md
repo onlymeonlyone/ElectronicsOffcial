@@ -1,33 +1,25 @@
-# ElectronicsOffcial
+# ElectronicsOffcial — 电子科技协会官网
 
-This template should help get you started developing with Vue 3 in Vite.
+## 生产部署
 
-## Recommended IDE Setup
-
-[VSCode](https://code.visualstudio.com/) + [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
-
-## Type Support for `.vue` Imports in TS
-
-TypeScript cannot handle type information for `.vue` imports by default, so we replace the `tsc` CLI with `vue-tsc` for type checking. In editors, we need [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) to make the TypeScript language service aware of `.vue` types.
-
-## Customize configuration
-
-See [Vite Configuration Reference](https://vite.dev/config/).
-
-## Project Setup
-
-```sh
-npm install
+```shell
+cp .env.example .env          # 编辑 .env 修改密码
+docker compose up -d --build
 ```
 
-### Compile and Hot-Reload for Development
+访问 `http://localhost`。
 
-```sh
-npm run dev
+## 本地开发
+
+```shell
+# 启动 MySQL
+cd backend && docker compose -f docker-compose.dev.yml up -d
+
+# 启动后端
+cd backend && mvn spring-boot:run
+
+# 启动前端
+npm install && npm run dev
 ```
 
-### Type-Check, Compile and Minify for Production
-
-```sh
-npm run build
-```
+浏览器访问 `http://localhost:5173`。

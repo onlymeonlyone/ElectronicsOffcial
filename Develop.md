@@ -20,23 +20,28 @@ docker compose -f docker-compose.dev.yml exec mysql mysql -uroot -p159357
 ```shell
 SHOW DATABASES;
 USE forum;
-SHOW TABLES;  # 应该为空
+SHOW TABLES;
 EXIT;
 ```
 
-#### 启动 Spring Boot 验证
+#### 启动 Spring Boot
 
 ```shell
 cd backend
 mvn spring-boot:run
 ```
 
-  浏览器访问 http://localhost:8080 看到 "Hello World!" 就说明后端 + MySQL 连通了。
+#### 启动前端
+
+```shell
+npm run dev
+```
+
+浏览器访问 http://localhost:5173/forum 进入论坛。
 
 ---
-## 结构设计
 
-#### 数据库结构
+## 数据库结构
 
 ```sql
 -- 用户表
@@ -46,7 +51,7 @@ CREATE TABLE all_user (
   password VARCHAR(255) NOT NULL,
   nickname VARCHAR(50) COMMENT '昵称',
   avatar VARCHAR(255) DEFAULT '' COMMENT '头像',
-  role VARCHAR(20) DEFAULT 'USER' COMMENT '权限',
+  role VARCHAR(20) DEFAULT 'USER' COMMENT '权限(USER/ADMIN)',
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
@@ -58,10 +63,8 @@ CREATE TABLE post (
   author_id BIGINT NOT NULL,
   is_pinned BOOLEAN DEFAULT FALSE COMMENT '是否置顶',
   like_count INT DEFAULT 0,
-  comment_count INT DEFAULT 0,
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  INDEX idx_sort (is_pinned DESC, like_count DESC, created_at DESC),
   FOREIGN KEY (author_id) REFERENCES all_user(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
@@ -74,7 +77,6 @@ CREATE TABLE comment (
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   like_count INT DEFAULT 0,
   is_pinned BOOLEAN DEFAULT FALSE,
-  INDEX idx_post (post_id, created_at),
   FOREIGN KEY (post_id) REFERENCES post(id) ON DELETE CASCADE,
   FOREIGN KEY (author_id) REFERENCES all_user(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -82,341 +84,319 @@ CREATE TABLE comment (
 -- 点赞记录表
 CREATE TABLE user_like (
   id BIGINT AUTO_INCREMENT PRIMARY KEY,
-  target_type TINYINT NOT NULL COMMENT '点赞目标类型: 1帖子 2评论',
-  target_id BIGINT NOT NULL COMMENT '点赞目标id',
+  target_type TINYINT NOT NULL COMMENT '1=帖子 2=评论',
+  target_id BIGINT NOT NULL COMMENT '目标id',
   user_id BIGINT NOT NULL COMMENT '点赞者id',
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-  INDEX idx_user_type (user_id, target_type),
   UNIQUE KEY uk_target_user (target_type, target_id, user_id),
   FOREIGN KEY (user_id) REFERENCES all_user(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 ```
 
-#### 代码结构
+---
+
+## 代码结构
 
 ```
 ElectronicsOffcial/
-├── .gitignore
-├── env.d.ts
-├── index.html
-├── package.json
-├── package-lock.json
-├── pnpm-lock.yaml
-├── README.md
-├── tsconfig.json
-├── tsconfig.app.json
-├── tsconfig.node.json
-├── vite.config.ts
-├── .vscode/
-│   └── extensions.json
-├── public/                               静态资源
+├── docker-compose.yml                   生产编排
+├── Dockerfile                           前端镜像（Node → nginx）
+├── nginx.conf                           nginx SPA fallback + /api 代理
+├── .env.example                         生产环境变量模板
 ├── src/
-│   ├── main.ts                           应用入口
-│   ├── App.vue                           根组件（router-view + Footer）
-│   ├── assets/							  参与构建的静态资源
+│   ├── main.ts
+│   ├── App.vue
+│   ├── api/
+│   │   └── forum.ts                   论坛 API 封装 (axios + Token + TypeScript 类型)
+│   ├── assets/
 │   │   ├── global.css
 │   │   ├── images/
 │   │   └── videos/
 │   ├── components/
-│   │   ├── Layout.vue                    布局页面
-│   │   ├── TechNavbar.vue                导航栏
-│   │   └── Footer.vue                    页脚
+│   │   ├── Layout.vue
+│   │   ├── TechNavbar.vue
+│   │   └── Footer.vue
 │   ├── pages/
-│   │   ├── Home.vue                      首页
-│   │   ├── Department.vue                部门
-│   │   └── About.vue                     关于
+│   │   ├── Home.vue
+│   │   ├── Department.vue
+│   │   ├── About.vue
+│   │   ├── Forum.vue                   帖子列表 + 登录/注册/发帖弹窗
+│   │   └── ForumPost.vue               帖子详情 + 评论区
 │   └── router/
-│       └── index.ts                      路由
-└── backend/                              后端
-    ├── .env                              项目环境变量
-    ├── docker-compose.yml                MySQL容器
-    ├── pom.xml                           项目依赖
+│       └── index.ts
+└── backend/
+    ├── .env
+    ├── docker-compose.dev.yml
+    ├── Dockerfile
+    ├── pom.xml
     └── src/main/
         ├── resources/
         │   └── application.yml
         └── java/xyz/dzkjxh/
             ├── MyApplication.java
-            ├── entity/                   数据库实体
-            ├── mapper/                   数据库操作（MyBatis/JDBC）
+            ├── entity/
+            │   ├── AllUser.java
+            │   ├── Post.java
+            │   ├── Comment.java
+            │   └── UserLike.java
+            ├── dto/
+            │   ├── LoginRequest.java
+            │   ├── RegisterRequest.java
+            │   ├── PostRequest.java
+            │   ├── CommentRequest.java
+            │   ├── Result.java            统一响应 { code, message, data }
+            │   ├── PostVO.java            帖子响应（含 authorName, liked）
+            │   └── CommentVO.java         评论响应（含 authorName, floorNumber, liked）
+            ├── mapper/
+            │   ├── UserMapper.java
+            │   ├── PostMapper.java
+            │   ├── CommentMapper.java
+            │   └── UserLikeMapper.java
             ├── service/
-            │   └── impl/                 接口实现
-            ├── controller/               API 接口
-            ├── dto/                      请求/响应数据格式
-            └── config/                   安全配置、JWT 工具
+            │   ├── AuthService.java
+            │   ├── PostService.java
+            │   ├── CommentService.java
+            │   ├── LikeService.java
+            │   └── impl/
+            │       ├── AuthServiceImpl.java
+            │       ├── PostServiceImpl.java
+            │       ├── CommentServiceImpl.java
+            │       └── LikeServiceImpl.java
+            ├── controller/
+            │   ├── AuthController.java
+            │   ├── PostController.java
+            │   ├── CommentController.java
+            │   └── LikeController.java
+            └── config/
+                ├── JwtUtil.java
+                ├── JwtFilter.java
+                ├── SecurityConfig.java
+                └── GlobalExceptionHandler.java
 ```
 
-#### Entity 层
+---
 
-每个 Java 类对应一个数据库表，字段对应数据库表的一列，创建的对象对应数据库表的一行
+## Entity 层
 
-`entity/AllUser.java`
+每个类对应一个数据库表，使用 Spring Data JDBC 的 `@Table` / `@Id` / `@Column` 注解。
 
-`entity/Comment.java`
-
-`entity/Post.java`
-
-`entity/UserLike.java`
-
-使用 Spring Data JDBC 的 @Table(“对应表名”)、@Id//主键、@Column("对应列名,相同不写")     注解
-
-手写所有 getter/setter
-
-#### DTO 层数据格式
-
-`dto/LoginRequest.java`
-
-`dto/RegisterRequest.java`
-
-`dto/PostRequest.java`
-
-`dto/CommentRequest.java`
-
-`dto/Result.java`
-
-  - 统一响应格式：{ code: 200, message: "ok", data: ... }
-  - code(int), message(String), data(Object)
-  - 提供静态方法：Result.success(data) 和 Result.error(message)
-
-#### Mapper 层
-
-每个 mapper 是一个接口，Spring Data JDBC 自动实现。
-
-`mapper/UserMapper.java`
-
-继承 CrudRepository<AllUser, Long>
-
-额外方法：findByUsername(String username) 精确查询
-
-额外方法：findByUsernameContaining(String keyword) 模糊搜索
-
-`mapper/PostMapper.java`
-
-继承 PagingAndSortingRepository<Post, Long>，自带 findAll(Sort) 支持动态排序
-
-额外方法：findByTitleContaining(String keyword, Sort sort) 标题模糊搜索 + 排序
-
-`mapper/CommentMapper.java`
-
-继承 CrudRepository<Comment, Long> + PagingAndSortingRepository<Comment, Long>
-
-额外方法：findByPostId(Long postId, Sort sort) 评论列表 + 动态排序
-
-`mapper/UserLikeMapper.java`
-
-继承 CrudRepository<UserLike, Long>
-
-额外方法：findByTargetTypeAndTargetIdAndUserId(Integer, Long, Long) → 查是否已点赞
-
-额外方法：countByTargetTypeAndTargetId(Integer, Long) → 统计点赞数
-
-额外方法：deleteByTargetTypeAndTargetIdAndUserId(Integer, Long, Long) → 取消点赞
-
-*Spring Data JDBC 的方法名就是 SQL 的翻译。target_type 区分点赞类型：1=帖子，2=评论。*
+| Entity | 表 | 备注 |
+|--------|------|------|
+| `AllUser` | `all_user` | 用户 |
+| `Post` | `post` | 帖子 |
+| `Comment` | `comment` | 评论 |
+| `UserLike` | `user_like` | 点赞记录 |
 
 ---
-## 认证机制
 
-**JWT 无状态认证**，密码用 BCrypt 加密存储。
+## DTO 层
+
+| DTO | 用途 |
+|-----|------|
+| `LoginRequest` | 登录请求 `{ username, password }` |
+| `RegisterRequest` | 注册请求 `{ username, password, nickname }` |
+| `PostRequest` | 发帖请求（title 可选, content 必填） |
+| `CommentRequest` | 评论请求（content 必填, max=2000） |
+| `Result` | 统一响应 `{ code: 200/400, message, data }` |
+| `PostVO` | 帖子响应 — 比 Entity 多 `authorName`（nickname ?? username）和 `liked`（当前用户是否已点赞） |
+| `CommentVO` | 评论响应 — 比 Entity 多 `authorName`, `floorNumber`（按创建时间升序编号, 不受排序影响）, `liked` |
+
+---
+
+## Mapper 层
+
+| Mapper | 继承 | 额外方法 |
+|--------|------|----------|
+| `UserMapper` | `CrudRepository<AllUser, Long>` | `findByUsername(String)` 精确查 |
+| `PostMapper` | `PagingAndSortingRepository<Post, Long>` | `searchByTitleOrContent(String keyword)` 标题/内容模糊搜索（不用 Sort, 排序改为内存实现） |
+| `CommentMapper` | `PagingAndSortingRepository<Comment, Long>` | `findByPostId(Long, Sort)` 查评论列表, `countByPostId(Long)` 统计某帖评论数 |
+| `UserLikeMapper` | `CrudRepository<UserLike, Long>` | `findByTargetTypeAndTargetIdAndUserId(...)` 查是否已赞, `deleteByTargetTypeAndTargetIdAndUserId(...)` 取消赞 |
+
+`targetType`: 1=帖子, 2=评论
+
+---
+
+## 认证机制 (JWT + BCrypt + Spring Security)
 
 | 组件 | 说明 |
 |------|------|
-| `config/JwtUtil.java` | HMAC-SHA 密钥，7天过期，`generateToken(userId, role)` + `validateToken(token)` |
-| `config/JwtFilter.java` | `OncePerRequestFilter`，跳过公开路径（`/api/auth/**`）和 GET 请求；提取 `Authorization: Bearer xxx` → 验证 → 设置 `SecurityContext` + `request attributes` |
-| `config/SecurityConfig.java` | CSRF 禁用，无状态会话，`/api/auth/**` + `GET /api/posts/**` 公开，其余需认证；注册 `BCryptPasswordEncoder` + 空 `InMemoryUserDetailsManager`（防自动生成密码）|
-| `service/impl/AuthServiceImpl.java` | 注册：BCrypt 加密后入库；登录：BCrypt 比对 → 返回 JWT token |
-
-**后端当前状态：全部代码已实现 + 编译通过 + 测试通过。**
+| `JwtUtil` | HMAC-SHA 密钥, 7天过期, `generateToken(userId, role)` + `validateToken(token)`. JWT payload 含 `sub=userId` + `role` claim |
+| `JwtFilter` | `OncePerRequestFilter`. `/api/auth/login` + `/api/auth/register` 直接放行. `GET /api/posts/**` 如有 token 则静默解析（设 `userId`/`role` attribute, 不强制 401）. 其余路径强制 Bearer token 验证并设 `SecurityContext` |
+| `SecurityConfig` | CSRF 禁用, stateless session. 公开路径: `/api/auth/login`, `/api/auth/register`, `GET /api/posts/**`. 其余需认证. 注册 `BCryptPasswordEncoder` + 空 `InMemoryUserDetailsManager` |
+| `AuthServiceImpl` | 注册: BCrypt 加密 → 入库. 登录: BCrypt 比对 → 返回 JWT（token 中 role 取自数据库实际值, 非硬编码） |
 
 ---
-#### Service 层
 
-  文件 1：`service/impl/AuthServiceImpl.java`
-   - `register(RegisterRequest)` → 查重 → BCrypt 加密 → 存数据库 → 返回"注册成功"
-   - `login(LoginRequest)` → 查用户 → BCrypt.matches 比对 → 返回 JWT token
-   - 注入 `UserMapper` + `BCryptPasswordEncoder` + `JwtUtil`
+## Service 层
 
-  文件 2：`service/PostServiceImpl.java`
-   - `listPosts(Sort sort)` → 动态排序查全部帖子
-   - `searchPosts(String keyword, Sort sort)` → 标题/内容模糊搜索 + 动态排序
-   - `getPost(Long id)` → 查帖子详情
-   - `createPost(PostRequest, Long authorId)` → 创建帖子
-   - `togglePin(Long postId)` → 切换置顶状态
+### `AuthServiceImpl`
+- `register(RegisterRequest)` → 查重 → BCrypt → 入库
+- `login(LoginRequest)` → 查用户 → BCrypt.matches → `jwtUtil.generateToken(id, user.getRole())`
+- `getUser(Long userId)` → 返回用户信息（隐藏密码）
+- `updateNickname(Long userId, String nickname)` → 修改昵称
 
-  文件 3：`service/CommentServiceImpl.java`
-   - `listComments(Long postId, Sort sort)` → 查评论列表，置顶优先 + 动态排序
-   - `addComment(Long postId, CommentRequest, Long authorId)` → 添加评论
-   - `togglePin(Long commentId, Long userId)` → 置顶/取消置顶评论（仅发帖人有权限）
+### `PostServiceImpl`
+- `listPosts(sortField, sortDir, currentUserId)` → 查全部 → **内存排序**（置顶优先, 再按 sortField+sortDir）
+- `searchPosts(keyword, sortField, sortDir, currentUserId)` → 模糊搜索 → 内存排序
+- `getPost(id, currentUserId)` → 查帖子 + 填充 authorName + liked + 实时评论数
+- `createPost(PostRequest, authorId)` → 创建帖子
+- `togglePin(postId)` → 切换置顶
+- `deletePost(postId, userId)` → 物理删除（校验: 管理员或发帖人）
 
-  文件 4：`service/LikeServiceImpl.java`
-   - `toggleLike(Integer targetType, Long targetId, Long userId)` → 切换点赞/取消赞（targetType: 1=帖子, 2=评论），同步更新对应实体表的 `like_count`
+内存排序规则：置顶帖始终在前 → 多个置顶帖之间按指定字段排序 → 非置顶帖之间按指定字段排序。评论数实时从 `comment` 表 `COUNT(*)` 获取，排序和显示使用同一份数据。
 
-  要点：
-   - Service 类加 `@Service` 注解
-   - 通过构造函数注入 mapper（不用 `@Autowired` 字段注入）
+### `CommentServiceImpl`
+- `listComments(postId, sortField, sortDir, currentUserId)` → 查评论 → 内存排序 → 计算楼层号（按 createdAt 升序, 不受排序影响）→ 填充 authorName + liked
+- `addComment(postId, CommentRequest, authorId)` → 添加评论（评论数由后续 `countByPostId` 实时计算, 不做 Counter 增减）
+- `togglePin(commentId, userId)` → 切换置顶（校验: 帖子发帖人或管理员）
+- `deleteComment(commentId, userId)` → 物理删除（校验: 评论作者或管理员）
+
+### `LikeServiceImpl`
+- `toggleLike(targetType, targetId, userId)` → 已赞则删除记录（-1 like_count），未赞则插入记录（+1 like_count），同步更新 Post/Comment 的 `like_count`. 返回 `{ liked: boolean, likeCount: number }`
 
 ---
-#### Controller 层
 
-| Controller | 路径 | 方法 | 认证 |
+## Controller 层
+
+| Controller | 方法 | 说明 | 认证 |
 |------------|------|------|------|
-| `AuthController` | `POST /api/auth/register` | authService.register() | ❌ 公开 |
-| | `POST /api/auth/login` | authService.login() → 返回 JWT | ❌ 公开 |
-| `PostController` | `GET /api/posts?sort=&title=` | postService.listPosts/searchPosts | ❌ 公开 |
-| | `GET /api/posts/{id}` | postService.getPost() | ❌ 公开 |
-| | `POST /api/posts` | postService.createPost() | ✅ `@RequestAttribute("userId")` |
-| | `PUT /api/posts/{id}/pin` | postService.togglePin() | ✅ `@RequestAttribute("userId")` |
-| `CommentController` | `GET /api/posts/{postId}/comments?sort=` | commentService.listComments() | ❌ 公开 |
-| | `POST /api/posts/{postId}/comments` | commentService.addComment() | ✅ `@RequestAttribute("userId")` |
-| | `PUT /api/posts/{postId}/comments/{commentId}/pin` | commentService.togglePin() | ✅ `@RequestAttribute("userId")` |
-| `LikeController` | `POST /api/likes?targetType=&targetId=` | likeService.toggleLike() | ✅ `@RequestAttribute("userId")` |
+| **AuthController** | `POST /api/auth/register` | 注册 | 公开 |
+| | `POST /api/auth/login` | 登录, 返回 JWT token | 公开 |
+| | `GET /api/auth/me` | 获取当前用户信息 | 需要 token |
+| | `PUT /api/auth/nickname` | 修改昵称 | 需要 token |
+| **PostController** | `GET /api/posts?sortField=&sortDir=&title=` | 帖子列表（支持搜索+排序） | 公开 (有 token 时返回 liked 状态) |
+| | `GET /api/posts/{id}` | 帖子详情 | 公开 |
+| | `POST /api/posts` | 发帖 | 需要 token |
+| | `PUT /api/posts/{id}/pin` | 置顶/取消置顶（仅管理员） | 需要 token |
+| | `DELETE /api/posts/{id}` | 删除帖子（管理员或发帖人） | 需要 token |
+| **CommentController** | `GET /api/posts/{postId}/comments?sortField=&sortDir=` | 评论列表 | 公开 (有 token 时返回 liked 状态) |
+| | `POST /api/posts/{postId}/comments` | 发表评论 | 需要 token |
+| | `PUT /api/posts/{postId}/comments/{commentId}/pin` | 置顶评论（发帖人或管理员） | 需要 token |
+| | `DELETE /api/posts/{postId}/comments/{commentId}` | 删除评论（评论作者或管理员） | 需要 token |
+| **LikeController** | `POST /api/likes?targetType=&targetId=` | 切换点赞/取消赞 | 需要 token |
 
-用户 ID 来源：JwtFilter 验证 token 后通过 `request.setAttribute("userId", ...)` 注入，Controller 用 `@RequestAttribute Long userId` 获取。
-
-`config/GlobalExceptionHandler.java`
-- `@RestControllerAdvice` 拦截所有异常 → 统一返回 `{ code: 400, message: "错误信息", data: null }`
-- 处理类型：`RuntimeException`、`AuthenticationException`（401）、`AccessDeniedException`（403）
+排序参数: `sortField` ∈ { createdAt, likeCount, commentCount } (评论无 commentCount), `sortDir` ∈ { asc, desc }. 默认 `createdAt,desc`.
 
 ---
-## 下一步：前端论坛页面
 
-#### 1. API 封装文件 `src/api/forum.js`
+## 前端
 
-```js
-import axios from 'axios'
+### `src/api/forum.ts` — API 封装
 
-const api = axios.create({ baseURL: 'http://localhost:8080' })
+自动附加 Bearer token, 401 时清除本地存储, 所有接口返回类型化 `ApiResult<T>`.
 
-api.interceptors.request.use(config => {
-  const token = localStorage.getItem('token')
-  if (token) config.headers.Authorization = `Bearer ${token}`
-  return config
-})
-
-api.interceptors.response.use(
-  res => res,
-  err => { if (err.response?.status === 401) { localStorage.removeItem('token'); /* 跳转登录 */ } return Promise.reject(err) }
-)
-
-export const login = (data) => api.post('/api/auth/login', data).then(r => r.data)
-export const register = (data) => api.post('/api/auth/register', data).then(r => r.data)
-export const getPosts = (params) => api.get('/api/posts', { params }).then(r => r.data)
-export const getPost = (id) => api.get(`/api/posts/${id}`).then(r => r.data)
-export const createPost = (data) => api.post('/api/posts', data).then(r => r.data)
-export const toggleLike = (targetType, targetId) => api.post('/api/likes', null, { params: { targetType, targetId } }).then(r => r.data)
-export const getComments = (postId, params) => api.get(`/api/posts/${postId}/comments`, { params }).then(r => r.data)
-export const addComment = (postId, data) => api.post(`/api/posts/${postId}/comments`, data).then(r => r.data)
+导出的类型:
+```typescript
+PostItem { id, title, content, authorId, authorName, isPinned, likeCount, commentCount, createdAt, updatedAt, liked }
+CommentItem { id, content, postId, authorId, authorName, floorNumber, isPinned, likeCount, createdAt, liked }
+UserInfo { id, username, nickname, avatar, role, createdAt }
+LikeResult { liked: boolean, likeCount: number }
 ```
 
-#### 2. 页面
+导出的函数: `login`, `register`, `getMe`, `updateNickname`, `getPosts`, `getPost`, `createPost`, `togglePinPost`, `deletePost`, `getComments`, `addComment`, `togglePinComment`, `deleteComment`, `toggleLike`.
 
-- `Forum.vue` → 帖子列表（el-card + el-pagination + el-button 点赞/发帖）
-- `ForumPost.vue` → 帖子详情 + 评论（el-card + el-divider + el-input 评论）
-- `登录/注册弹窗` → el-dialog，登录成功存 token 到 localStorage
+### `src/pages/Forum.vue` — 帖子列表页
 
-#### 3. 路由 + 导航
+功能:
+- 搜索栏 (`GET /api/posts?title=`)
+- 排序按钮: 单按钮 6 状态循环 `时间↓ → 时间↑ → 点赞↓ → 点赞↑ → 评论↓ → 评论↑`
+- 帖子卡片: 标题/内容预览, 点赞按钮, 评论数, 三点菜单（置顶/删除）
+- 登录/注册/发帖/改昵称弹窗 (el-dialog)
+- 登录/注册后存储 `token` + `userId` + `userRole` + `displayName` 到 localStorage
+- 无标题帖显示置顶标签但不显示空标题
+- 三点菜单: 含置顶（仅管理员可见）和删除（管理员或发帖人可见），点击弹出确认框
+
+存储的 localStorage key:
+- `token` — JWT token
+- `userId` — 当前用户 ID
+- `userRole` — 当前用户角色 (USER/ADMIN)
+- `displayName` — 昵称或用户名
+
+### `src/pages/ForumPost.vue` — 帖子详情页
+
+功能:
+- 帖子正文 + 作者名 + 发帖时间（始终显示, 不依赖 title）
+- 评论排序按钮: 单按钮 4 状态循环 `时间↓ → 时间↑ → 点赞↓ → 点赞↑`
+- 评论卡片: 作者名 + #楼层号 + 置顶标签 + 内容 + 点赞按钮 + 三点菜单
+- 底部固定栏: 点赞按钮 + 评论输入框 + 发送按钮
+- 三点菜单: 含置顶（发帖人或管理员可见）和删除（评论作者或管理员可见），点击弹出确认框
+
+### 路由
 
 ```
 /forum        → Forum.vue
 /forum/:id    → ForumPost.vue
 ```
 
-在 `TechNavbar.vue` 的 el-menu 中添加"论坛"菜单项，index 为 `/forum`。
+`TechNavbar.vue` 中添加了"论坛"菜单项 (index=`/forum`). `vite.config.ts` 配置了 `/api` → `localhost:8080` 代理.
 
 ---
-## Docker 部署（开发完成后）
 
-  步骤 12.1 — 后端 Dockerfile
-  # 构建阶段
-  FROM eclipse-temurin:17 AS build
-  WORKDIR /app
-  COPY pom.xml .
-  COPY src ./src
-  RUN ./mvnw package -DskipTests
+## 排序实现细节
 
-  # 运行阶段
-  FROM eclipse-temurin:17-jre
-  WORKDIR /app
-  COPY --from=build /app/target/*.jar app.jar
-  EXPOSE 8080
-  ENTRYPOINT ["java", "-jar", "app.jar"]
+**后端**: 全部使用 Java `Comparator` 内存排序，不依赖 Spring Data JDBC 的 `Sort`（避免属性名→列名映射不可靠问题）。
 
-  步骤 12.2 — 前端 Dockerfile
-  FROM node:22-alpine AS build
-  WORKDIR /app
-  COPY package.json pnpm-lock.yaml ./
-  RUN npm install -g pnpm && pnpm install
-  COPY . .
-  RUN pnpm build
+排序算法:
+1. 先按 `isPinned DESC`（置顶帖在前）
+2. 再按用户指定的字段和方向排序
+3. 多个置顶帖之间、多个非置顶帖之间各自排序
 
-  FROM nginx:alpine
-  COPY --from=build /app/dist /usr/share/nginx/html
-  COPY nginx.conf /etc/nginx/conf.d/default.conf
-  EXPOSE 80
+评论排序同理，置顶评论始终在列表最前。
 
-  步骤 12.3 — nginx.conf
-  server {
-      listen 80;
-      location / {
-          root /usr/share/nginx/html;
-          try_files $uri $uri/ /index.html;
-      }
-      location /api/ {
-          proxy_pass http://backend:8080;
-      }
-  }
-
-  步骤 12.4 — 根目录 docker-compose.yml（生产环境）
-  services:
-    frontend:
-      build: .
-      ports:
-        - "80:80"
-      depends_on:
-        - backend
-
-    backend:
-      build: ./backend
-      ports:
-        - "8080:8080"
-      environment:
-        - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/forum
-        - SPRING_DATASOURCE_USERNAME=root
-        - SPRING_DATASOURCE_PASSWORD=159357
-      depends_on:
-        mysql:
-          condition: service_healthy
-    
-    mysql:
-      image: mysql:8.0
-      environment:
-        MYSQL_ROOT_PASSWORD: 159357
-        MYSQL_DATABASE: forum
-      volumes:
-        - mysql_data:/var/lib/mysql
-      healthcheck:
-        test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
-        interval: 10s
-        - mysql_data:/var/lib/mysql
-      healthcheck:
-        test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
-        interval: 10s
-        retries: 5
-
-  volumes:
-    mysql_data:
-
-  步骤 12.5 — 部署到服务器
-  # 在本地打包
-  git push  # 推到 GitHub
-
-  # 在服务器上
-  git clone 你的仓库
-  docker compose up -d --build
+**前端**: 排序状态用单按钮循环切换，`const sortIndex = ref(0)` (响应式)，`computed(() => sortCycle[sortIndex.value].label)` 实时更新按钮文字。
 
 ---
-## 你现在应该做的
 
-开始写前端 Forum 页面。后端全部就绪，`mvn spring-boot:run` 即可启动：
-- 注册/登录返回 JWT token
-- 帖子/评论列表公开访问
-- 发帖/评论/点赞/置顶需要 `Authorization: Bearer <token>` 请求头
+## 权限模型
+
+| 操作 | 权限 |
+|------|------|
+| 浏览帖子/评论 | 公开 |
+| 发帖/评论 | 登录用户 |
+| 点赞/取消赞 | 登录用户 |
+| 置顶帖子 | 管理员 |
+| 删除帖子 | 管理员 或 帖子作者 |
+| 置顶评论 | 管理员 或 帖子作者 |
+| 删除评论 | 管理员 或 评论作者 |
+| 管理评论（三点菜单可见） | 管理员 或 帖子作者 或 评论作者 |
+
+管理后台: 无独立 API — 直接 SQL 修改 `all_user.role = 'ADMIN'` 提升权限。
+
+---
+
+## 已知特殊处理
+
+- **评论始终显示时间**: 不随排序切换而变化显示位置
+- **帖子/评论点赞图标**: 进入页面时从服务端 `liked` 字段初始化，点击后从 `toggleLike` 返回值更新
+- **评论数始终与 DB 同步**: 每次查询时通过 `COUNT(*) FROM comment WHERE post_id=:id` 实时计算
+- **JWT 角色**: login 时从数据库读取实际 role 写入 token，不再硬编码 `"user"`
+
+---
+
+## Docker 部署
+
+### 文件
+
+| 文件 | 用途 |
+|------|------|
+| `docker-compose.yml` | 生产编排：mysql + backend + frontend |
+| `backend/Dockerfile` | Maven → JDK 21 JRE 多阶段构建 |
+| `Dockerfile` | Node 20 构建 Vue → nginx 运行时 |
+| `nginx.conf` | SPA fallback + `/api/` → `backend:8080` 代理 |
+| `.env` | `MYSQL_ROOT_PASSWORD`（git 忽略） |
+
+### 架构
+
+```
+docker compose up -d --build
+  ├── frontend (nginx + Vue SPA, port 80, 暴露宿主机)
+  ├── backend  (Spring Boot, port 8080, 内部通信)
+  └── mysql    (MySQL 8.0, port 3306, 内部通信)
+```
+
+### 关键配置
+
+- backend 的 `spring.datasource.url` 在容器内通过 `SPRING_DATASOURCE_URL` 环境变量覆盖为 `jdbc:mysql://mysql:3306/forum`（利用 Docker DNS 解析 service name）
+- MySQL 健康检查通过后才启动 backend（`depends_on condition: service_healthy`）
+- nginx `try_files $uri /index.html` 处理 Vue Router history 模式
+- 数据持久化：`mysql_data` named volume

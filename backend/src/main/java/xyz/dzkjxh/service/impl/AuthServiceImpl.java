@@ -10,6 +10,8 @@ import xyz.dzkjxh.mapper.UserMapper;
 import xyz.dzkjxh.service.AuthService;
 
 import java.util.Optional;
+import java.util.Map;
+import java.util.HashMap;
 
 @Service
 public class AuthServiceImpl implements AuthService {
@@ -46,6 +48,22 @@ public class AuthServiceImpl implements AuthService {
         if (!encoder.matches(request.getPassword(), user.getPassword()))
             throw new RuntimeException("密码错误");
 
-        return jwtUtil.generateToken(user.getId(), "user");
+        return jwtUtil.generateToken(user.getId(), user.getRole() != null ? user.getRole() : "USER");
+    }
+
+    @Override
+    public AllUser getUser(Long userId) {
+        AllUser user = userMapper.findById(userId)
+                .orElseThrow(() -> new RuntimeException("用户不存在"));
+        user.setPassword(null);
+        return user;
+    }
+
+    @Override
+    public void updateNickname(Long userId, String nickname) {
+        AllUser user = userMapper.findById(userId)
+                .orElseThrow(() -> new RuntimeException("用户不存在"));
+        user.setNickname(nickname);
+        userMapper.save(user);
     }
 }

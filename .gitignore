@@ -34,4 +34,4 @@ coverage
 *.md
 !README.md
 !Develop.md
-*.env
+.env

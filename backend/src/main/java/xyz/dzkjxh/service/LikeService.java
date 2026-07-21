@@ -1,6 +1,7 @@
 package xyz.dzkjxh.service;
 
+import java.util.Map;
+
 public interface LikeService {
-    // 切换点赞/取消赞（targetType: 1=帖子, 2=评论）
-    void toggleLike(Integer targetType, Long targetId, Long userId);
+    Map<String, Object> toggleLike(Integer targetType, Long targetId, Long userId);
 }
